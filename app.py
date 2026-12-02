@@ -47,11 +47,7 @@ h1, h2, h3, h4, h5, h6 {
 
 
 
-logo_col, title_col = st.columns([1,6])
-with logo_col:
-    st.image("CODEbasics_logo.svg", width=80)
-with title_col:
-    st.markdown("<h1 style='color:#00796b'>ADEGuard – AI-Powered ADE & DRUG Detection</h1>", unsafe_allow_html=True)
+st.markdown("<h1 style='color:#00796b'>ADEGuard: Adverse Event and Drug Detection from VAERS Reports</h1>", unsafe_allow_html=True)
 
 MODEL_PATH = "./biobert_ade_ner_large"
 

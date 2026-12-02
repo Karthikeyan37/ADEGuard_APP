@@ -27,3 +27,6 @@ torch
 accelerate
 
 # JSON and Pathlib are built-in, no need to include
+
+# Evaluation
+seqeval

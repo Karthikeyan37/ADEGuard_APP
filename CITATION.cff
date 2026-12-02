@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "ADEGuard: Adverse Event Extraction and Severity Mapping from VAERS Reports"
+authors:
+  - family-names: Ravichandran
+    given-names: Karthikeyan
+repository-code: "https://github.com/Karthikeyan37/ADEGuard_APP"
+license: MIT

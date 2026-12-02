@@ -134,7 +134,7 @@ trainer.save_model("./biobert_ade_ner_large")
 # 11. Reload fine-tuned model for inference
 from transformers import AutoModelForTokenClassification
 fine_tuned_model = AutoModelForTokenClassification.from_pretrained(
-    "./biobert_ade_ner_small"
+    "./biobert_ade_ner_large"
 )
 
 ner_pipeline = pipeline(

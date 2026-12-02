@@ -1,0 +1,6 @@
+
+# local artifacts
+__pycache__/
+*.pyc
+eval_outputs/
+adeguard_eval_model/
