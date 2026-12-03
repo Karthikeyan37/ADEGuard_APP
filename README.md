@@ -33,9 +33,28 @@ Adverse event reports are written in everyday language ("arm so sore I couldn't 
 
 ## Evaluation
 
-Run `evaluate_ner.py`. It removes duplicate reports, holds out hand-labeled reports only as the test set, makes sure no test report appears in training, and reports entity-level precision, recall and F1 for the model and for a simple dictionary baseline.
+`evaluate_ner.py` removes duplicate reports, holds out hand-labeled reports only as the test set, makes sure no test report (or weak-labeled report with the same text) appears in training, and reports entity-level precision, recall and F1.
 
-Results will be published here only after a full run of this script on the de-duplicated, leak-free test set. Earlier informal numbers from the original training run are not reported, because that run's validation data overlapped with training data.
+**Published model:** [karthikeyan37/adeguard-biobert-ner](https://huggingface.co/karthikeyan37/adeguard-biobert-ner) on Hugging Face. **Live demo (runs in your browser):** [huggingface.co/spaces/karthikeyan37/ADEGuard](https://huggingface.co/spaces/karthikeyan37/ADEGuard).
+
+Results on 26 held-out hand-labeled reports (89 ADE and DRUG entities). *Strict* requires exact span boundaries; *lenient* counts an overlapping span of the same type.
+
+| System | Strict F1 | Lenient F1 |
+|---|---|---|
+| Dictionary baseline | 0.259 | 0.443 |
+| BioBERT, weak labels only | 0.070 | 0.552 |
+| **BioBERT, two-stage (published model)** | **0.364** | **0.758** |
+
+The model is trained in two stages: first on weak labels for about 672,000 VAERS reports, then on the hand-labeled training reports, with the number of stage-2 epochs chosen on a separate validation set. The second stage is needed because the weak labels follow different conventions from the hand labels (for example, generic vaccine types versus brand names). With a small test set these scores are preliminary; full details, a disclosure of how the test set was used during development, and limitations are in [MODEL_CARD.md](MODEL_CARD.md). Raw numbers: [results/results.json](results/results.json).
+
+Reproduce (about 75 minutes on one GPU; needs `transformers` 4.x):
+
+```bash
+python evaluate_ner.py --two-stage --clean-gold --epochs 1 --batch-size 32 --bf16 \
+  --stage1-dir ./adeguard_stage1 --model ./adeguard_ner_final --stage2-epochs 5,10,20
+```
+
+Earlier informal numbers from the original training run are not reported, because that run's validation data overlapped with training data.
 
 ## Quick start
 
@@ -43,9 +62,10 @@ Results will be published here only after a full run of this script on the de-du
 git clone https://github.com/Karthikeyan37/ADEGuard_APP.git
 cd ADEGuard_APP
 pip install -r requirements.txt
-# Download the fine-tuned weights into ./biobert_ade_ner_large
-# Weights: https://drive.google.com/drive/folders/1BA2rh6-vqJxVFfnT-ek1iXGIUYF2VDhR?usp=drive_link
-# Dataset: https://drive.google.com/file/d/1z0MwP1yIeLR6D-RKc1uj22Rmgt-9d7rE/view?usp=sharing
+# Download the evaluated model from Hugging Face into ./biobert_ade_ner_large
+hf download karthikeyan37/adeguard-biobert-ner --local-dir ./biobert_ade_ner_large --exclude "onnx/*"
+# Dataset (weak_labeled_dataset.csv): https://drive.google.com/file/d/1z0MwP1yIeLR6D-RKc1uj22Rmgt-9d7rE/view?usp=sharing
+# (Weights from the original, unevaluated training run: https://drive.google.com/drive/folders/1BA2rh6-vqJxVFfnT-ek1iXGIUYF2VDhR?usp=drive_link)
 streamlit run app.py
 ```
 

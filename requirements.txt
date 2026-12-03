@@ -4,9 +4,9 @@ pandas
 tqdm
 
 # NLP / Transformers
-transformers
-datasets
-sentence-transformers
+transformers>=4.45,<5  # 5.x cannot load the BioBERT tokenizer
+datasets<4
+sentence-transformers<5
 spacy
 
 # Model training utils

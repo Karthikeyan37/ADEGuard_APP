@@ -4,3 +4,9 @@ __pycache__/
 *.pyc
 eval_outputs/
 adeguard_eval_model/
+adeguard_stage1/
+adeguard_ner_final/
+adeguard_eval_model_val_ep*/
+eval_outputs_run1_weak_only_1epoch/
+biobert_ade_ner_large/
+weak_labeled_dataset.csv
