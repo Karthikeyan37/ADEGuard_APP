@@ -1,8 +1,33 @@
 cff-version: 1.2.0
-message: "If you use this software, please cite it as below."
+message: "If you use this software or its model, please cite it as below."
+type: software
 title: "ADEGuard: Adverse Event Extraction and Severity Mapping from VAERS Reports"
+abstract: >-
+  ADEGuard extracts adverse events and vaccines or drugs from free-text
+  VAERS adverse event reports with a BioBERT model trained in two stages:
+  weak labels derived from coded VAERS fields for about 672,000 reports,
+  then hand-labeled reports. It includes a leak-free evaluation protocol,
+  an open model release and an in-browser demo.
 authors:
   - family-names: Ravichandran
     given-names: Karthikeyan
-repository-code: "https://github.com/Karthikeyan37/ADEGuard_APP"
+version: "1.1.0"
+date-released: "2026-12-03"
 license: MIT
+repository-code: "https://github.com/Karthikeyan37/ADEGuard_APP"
+url: "https://huggingface.co/spaces/karthikeyan37/ADEGuard"
+identifiers:
+  - type: url
+    value: "https://huggingface.co/karthikeyan37/adeguard-biobert-ner"
+    description: "Fine-tuned model weights and model card"
+  - type: url
+    value: "https://huggingface.co/spaces/karthikeyan37/ADEGuard"
+    description: "Live in-browser demo"
+keywords:
+  - pharmacovigilance
+  - adverse drug events
+  - named entity recognition
+  - biomedical NLP
+  - weak supervision
+  - VAERS
+  - BioBERT

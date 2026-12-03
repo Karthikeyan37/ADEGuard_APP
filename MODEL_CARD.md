@@ -118,6 +118,18 @@ Research and pharmacovigilance support: helping people review and organize large
 
 ## Author
 
-Karthikeyan Ravichandran. Originally built for the Codebasics Resume Project Challenge #2 ("ADEGuard: AI for Drug Safety"); the leak-free evaluation and two-stage training were added afterwards.
+Karthikeyan Ravichandran. The original prototype was built for the Codebasics Resume Project Challenge #2 ("ADEGuard: AI for Drug Safety"), where it was featured among five participants out of 532. The leak-free evaluation, two-stage training, open model release and browser demo were developed independently afterwards.
 
 Base model: [BioBERT](https://huggingface.co/dmis-lab/biobert-base-cased-v1.1) (DMIS Lab, Korea University). Data: VAERS (CDC and FDA).
+
+## Citation
+
+```bibtex
+@software{ravichandran_adeguard_2026,
+  author  = {Ravichandran, Karthikeyan},
+  title   = {{ADEGuard}: Adverse Event Extraction and Severity Mapping from {VAERS} Reports},
+  year    = {2026},
+  url     = {https://github.com/Karthikeyan37/ADEGuard_APP},
+  note    = {Model: https://huggingface.co/karthikeyan37/adeguard-biobert-ner}
+}
+```
