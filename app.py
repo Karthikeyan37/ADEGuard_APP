@@ -6,7 +6,12 @@ import plotly.express as px
 from transformers import pipeline, AutoTokenizer, AutoModelForTokenClassification
 from sentence_transformers import SentenceTransformer
 from sklearn.cluster import AgglomerativeClustering
-import hdbscan
+try:
+    import hdbscan
+except ImportError:  # scikit-learn >= 1.3 ships the same algorithm
+    from types import SimpleNamespace
+    from sklearn.cluster import HDBSCAN as _SklearnHDBSCAN
+    hdbscan = SimpleNamespace(HDBSCAN=_SklearnHDBSCAN)
 from collections import Counter
 import shap
 
@@ -48,6 +53,8 @@ h1, h2, h3, h4, h5, h6 {
 
 
 st.markdown("<h1 style='color:#00796b'>ADEGuard: Adverse Event and Drug Detection from VAERS Reports</h1>", unsafe_allow_html=True)
+st.caption("Research and pharmacovigilance support tool. It does not diagnose, give medical advice, "
+           "or show that a product caused a reaction. VAERS reports are self-reported and unverified.")
 
 MODEL_PATH = "./biobert_ade_ner_large"
 
@@ -58,7 +65,7 @@ MODEL_PATH = "./biobert_ade_ner_large"
 def load_ner_model(path):
     tok = AutoTokenizer.from_pretrained(path)
     mod = AutoModelForTokenClassification.from_pretrained(path)
-    return pipeline("token-classification", model=mod, tokenizer=tok, aggregation_strategy="simple")
+    return pipeline("token-classification", model=mod, tokenizer=tok, aggregation_strategy="max")
 
 @st.cache_resource
 def load_sbert_model():
@@ -132,12 +139,14 @@ def severity_scoring(text, full_text=None, window=5):
 # -----------------------------
 # 5. Semantic fallback
 # -----------------------------
-def semantic_detection(text, ner_results, embeddings, phrases, entity_type, threshold=0.6):
-    detected_spans = [(r['start'], r['end']) for r in ner_results if r['entity']==entity_type]
+def semantic_detection(text, ner_results, embeddings, phrases, entity_type, threshold=0.8):
+    # Supplements the model: only adds words that do not overlap anything the model found.
+    detected_spans = [(r['start'], r['end']) for r in ner_results]
     detected_texts = {r['text'].lower() for r in ner_results if r['entity']==entity_type}
     missed=[]
     if embeddings is None or not phrases: return missed
-    tokens=text.split()
+    tokens=[t for t in (w.strip(".,;:!?()[]\"'") for w in text.split()) if len(t) > 2]
+    if not tokens: return missed
     token_emb=sbert_model.encode(tokens)
     for token,emb in zip(tokens,token_emb):
         if token.lower() in detected_texts: continue
@@ -145,7 +154,7 @@ def semantic_detection(text, ner_results, embeddings, phrases, entity_type, thre
         if np.max(sims)>threshold:
             for m in re.finditer(re.escape(token),text,flags=re.I):
                 s,e=m.start(),m.end()
-                overlap=any(s<=ss<s or s<ee<=e for ss,ee in detected_spans)
+                overlap=any(s<ee and ss<e for ss,ee in detected_spans)
                 if not overlap:
                     missed.append({"entity":entity_type,"text":text[s:e],"start":s,"end":e,"score":float(np.max(sims))})
                     detected_spans.append((s,e))
@@ -210,9 +219,11 @@ modifier_level = st.sidebar.selectbox("", ["Low", "Medium", "High"])
 st.sidebar.markdown(
     """
     **Context:**  
-    - *Low:* Mild symptoms  
-    - *Medium:* Moderate impact
-    - *High:* Urgent attention needed  
+    - *Low:* mild wording in the report (e.g. "mild", "slight")  
+    - *Medium:* moderate wording (e.g. "moderate", "persistent")
+    - *High:* strong wording (e.g. "severe", "hospitalized")  
+
+    Levels describe the language used in the report, not a medical assessment.
     """,
     unsafe_allow_html=True
 )
@@ -237,7 +248,7 @@ st.sidebar.markdown(
 # Your text area
 # Custom styled label
 st.markdown(
-    "<div style='font-size:30px; font-weight:bold; color:#1a237e; margin-bottom:5px;'>Enter symptoms here:</div>",
+    "<div style='font-size:30px; font-weight:bold; color:#1a237e; margin-bottom:5px;'>Paste an adverse event report:</div>",
     unsafe_allow_html=True
 )
 
@@ -250,7 +261,7 @@ example_text = st.text_area(
 
 if st.button("Predict ADEs & DRUGs"):
     ner_results=ner_pipeline(example_text)
-    preds=[{"entity":r['entity_group'],"text":r['word'],"start":r['start'],"end":r['end'],"score":r['score']} for r in ner_results]
+    preds=[{"entity":r['entity_group'],"text":example_text[r['start']:r['end']],"start":r['start'],"end":r['end'],"score":r['score']} for r in ner_results]
     preds+=semantic_detection(example_text,preds,ade_embeddings,ade_phrases,"ADE")
     preds+=semantic_detection(example_text,preds,drug_embeddings,drug_phrases,"DRUG")
     preds=cluster_entities(preds,example_text,cluster_method=cluster_method)
@@ -381,7 +392,6 @@ if st.button("Predict ADEs & DRUGs"):
                     X = np.hstack([emb, np.array(modifiers).reshape(-1,1), ages])
 
                     # HDBSCAN clustering
-                    import hdbscan
                     if len(X) > 1:
                         clusterer = hdbscan.HDBSCAN(min_cluster_size=2)
                         labels = clusterer.fit_predict(X)
@@ -625,7 +635,7 @@ if st.button("Predict ADEs & DRUGs"):
                 if results:
                     res_df = pd.DataFrame(results)
                     res_df["Effect_Flag"] = res_df["Count_in_Dataset"].apply(
-    lambda x: "Possible effect of drug" if x > 0 else "No effect from drug"
+    lambda x: "Reported together in VAERS" if x > 0 else "Not reported together in this dataset"
 )
                     display_df = res_df[["Drug", "ADE", "Effect_Flag"]]
                     st.dataframe(display_df)

@@ -1,0 +1,192 @@
+{
+  "meta": {
+    "n_test": 26,
+    "n_val": 12,
+    "n_gold_train": 51,
+    "n_weak_train": 672318,
+    "stage1_epochs": 1,
+    "stage1_batch_size": 32,
+    "stage2_epochs_selected": 20,
+    "stage2_lr": 3e-05,
+    "clean_gold": true,
+    "seed": 42,
+    "validation_selection": {
+      "5": {
+        "strict": 0.17449664429530198,
+        "lenient": 0.6564364876385337
+      },
+      "10": {
+        "strict": 0.4161073825503356,
+        "lenient": 0.717902583215525
+      },
+      "20": {
+        "strict": 0.5323741007194245,
+        "lenient": 0.7734056987788331
+      }
+    }
+  },
+  "results": {
+    "dictionary_baseline": {
+      "strict": {
+        "ADE": {
+          "precision": 0.46153846153846156,
+          "recall": 0.0967741935483871,
+          "f1": 0.15999999999999998,
+          "support": 62
+        },
+        "DRUG": {
+          "precision": 0.26785714285714285,
+          "recall": 0.5555555555555556,
+          "f1": 0.3614457831325301,
+          "support": 27
+        },
+        "SEVERITY": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 2
+        },
+        "micro": {
+          "precision": 0.29577464788732394,
+          "recall": 0.23076923076923078,
+          "f1": 0.25925925925925924,
+          "support": 91
+        }
+      },
+      "lenient": {
+        "ADE": {
+          "precision": 0.8461538461538461,
+          "recall": 0.1774193548387097,
+          "f1": 0.29333333333333333,
+          "support": 62
+        },
+        "DRUG": {
+          "precision": 0.4642857142857143,
+          "recall": 0.8888888888888888,
+          "f1": 0.6099706744868034,
+          "support": 27
+        },
+        "SEVERITY": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 2
+        },
+        "micro": {
+          "precision": 0.5211267605633803,
+          "recall": 0.38461538461538464,
+          "f1": 0.4425837320574163,
+          "support": 91
+        }
+      }
+    },
+    "biobert_weak_only": {
+      "strict": {
+        "ADE": {
+          "precision": 0.07291666666666667,
+          "recall": 0.11290322580645161,
+          "f1": 0.08860759493670886,
+          "support": 62
+        },
+        "DRUG": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 27
+        },
+        "SEVERITY": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 2
+        },
+        "micro": {
+          "precision": 0.06422018348623854,
+          "recall": 0.07692307692307693,
+          "f1": 0.07,
+          "support": 91
+        }
+      },
+      "lenient": {
+        "ADE": {
+          "precision": 0.5625,
+          "recall": 0.6290322580645161,
+          "f1": 0.5939086294416244,
+          "support": 62
+        },
+        "DRUG": {
+          "precision": 0.6923076923076923,
+          "recall": 0.3333333333333333,
+          "f1": 0.45,
+          "support": 27
+        },
+        "SEVERITY": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 2
+        },
+        "micro": {
+          "precision": 0.5779816513761468,
+          "recall": 0.5274725274725275,
+          "f1": 0.5515731874145007,
+          "support": 91
+        }
+      }
+    },
+    "biobert_two_stage": {
+      "strict": {
+        "ADE": {
+          "precision": 0.2916666666666667,
+          "recall": 0.3387096774193548,
+          "f1": 0.3134328358208955,
+          "support": 62
+        },
+        "DRUG": {
+          "precision": 0.42857142857142855,
+          "recall": 0.5555555555555556,
+          "f1": 0.48387096774193544,
+          "support": 27
+        },
+        "SEVERITY": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 2
+        },
+        "micro": {
+          "precision": 0.3364485981308411,
+          "recall": 0.3956043956043956,
+          "f1": 0.3636363636363636,
+          "support": 91
+        }
+      },
+      "lenient": {
+        "ADE": {
+          "precision": 0.7638888888888888,
+          "recall": 0.7419354838709677,
+          "f1": 0.7527521570961023,
+          "support": 62
+        },
+        "DRUG": {
+          "precision": 0.7428571428571429,
+          "recall": 0.8518518518518519,
+          "f1": 0.7936297279362973,
+          "support": 27
+        },
+        "SEVERITY": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 2
+        },
+        "micro": {
+          "precision": 0.7570093457943925,
+          "recall": 0.7582417582417582,
+          "f1": 0.7576250508336723,
+          "support": 91
+        }
+      }
+    }
+  }
+}
