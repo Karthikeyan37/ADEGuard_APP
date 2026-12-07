@@ -112,7 +112,7 @@ Research and pharmacovigilance support: helping people review and organize large
 
 - **Small hand-labeled set.** 89 reports in total; 26 for testing. Scores could shift noticeably on a larger test set.
 - **`SEVERITY` is experimental.** Only 10 hand-labeled examples in total (2 in the test set) and no weak labels; it should not be relied on.
-- **Vaccine coverage.** The hand-labeled reports are dominated by zoster (Shingrix, Zostavax) vaccines. Phrasings for other products, such as COVID-19 vaccines, are handled less reliably; for example, `Pfizer COVID-19 vaccine` may be split into fragments.
+- **Vaccine coverage.** Zoster vaccines (Shingrix, Zostavax) are the most common products in the hand-labeled reports (42% of DRUG spans), and none of the 89 reports mentions a COVID-19 vaccine. Phrasings for less-represented products, such as COVID-19 vaccines, are handled less reliably; for example, `Pfizer COVID-19 vaccine` may be split into fragments.
 - **Noisy labels.** Weak labels come from coded fields and miss many mentions; hand labels have inconsistent span boundaries.
 - **Data source.** VAERS reports are self-reported and unverified, and reporting patterns are not incidence rates. Performance may drop on clinical notes, non-English text or rare reactions.
 

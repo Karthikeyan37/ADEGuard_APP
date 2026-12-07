@@ -111,7 +111,7 @@ streamlit run app.py
 - **Research and pharmacovigilance support only.** ADEGuard does not diagnose, give medical advice, or establish that a product caused a reaction. "Reported together in VAERS" means only that at least one report lists both.
 - **Data.** VAERS reports are self-reported and unverified; reporting patterns are not incidence rates and may reflect reporting behavior.
 - **Small hand-labeled set.** 89 reports in total and 26 for testing, so scores carry wide uncertainty. `SEVERITY` has too few examples to evaluate reliably and is experimental.
-- **Coverage.** The hand-labeled reports are dominated by zoster vaccines (Shingrix, Zostavax); accuracy is lower for other products and phrasings, such as COVID-19 vaccines. Performance may also drop on clinical notes, non-English text or rare reactions.
+- **Coverage.** Zoster vaccines (Shingrix, Zostavax) are the most common products in the hand-labeled reports (42% of DRUG spans), and none mentions a COVID-19 vaccine; accuracy is lower for less-represented products and phrasings, such as COVID-19 vaccines. Performance may also drop on clinical notes, non-English text or rare reactions.
 - **Scope.** The app shows how often reactions and products appear together in the data. It does not detect drug–drug interactions.
 
 ## Acknowledgments
