@@ -1,0 +1,110 @@
+{
+  "n_test_reports": 26,
+  "bootstrap_resamples": 2000,
+  "systems": {
+    "baseline": {
+      "strict": {
+        "f1": 0.25925925925925924,
+        "ci95": [
+          0.14705882352941174,
+          0.3832335329341317
+        ]
+      },
+      "lenient": {
+        "f1": 0.4425837320574163,
+        "ci95": [
+          0.34854771784232363,
+          0.5378868729989328
+        ]
+      }
+    },
+    "weak_only": {
+      "strict": {
+        "f1": 0.07,
+        "ci95": [
+          0.03314917127071823,
+          0.1095890410958904
+        ]
+      },
+      "lenient": {
+        "f1": 0.5515731874145007,
+        "ci95": [
+          0.46812957157784746,
+          0.6220313967529854
+        ]
+      }
+    },
+    "two_stage": {
+      "strict": {
+        "f1": 0.3636363636363636,
+        "ci95": [
+          0.24460431654676257,
+          0.4892086330935252
+        ]
+      },
+      "lenient": {
+        "f1": 0.7576250508336723,
+        "ci95": [
+          0.7058089668615984,
+          0.8205241136313587
+        ]
+      }
+    }
+  },
+  "paired_vs_baseline": {
+    "strict": {
+      "mean_diff": 0.10643249020920001,
+      "share_resamples_two_stage_better": 0.9955
+    },
+    "lenient": {
+      "mean_diff": 0.315551121612022,
+      "share_resamples_two_stage_better": 1.0
+    }
+  },
+  "error_types": {
+    "baseline": {
+      "missed": 54,
+      "exact": 21,
+      "spurious": 32,
+      "boundary": 16,
+      "wrong_type": 2
+    },
+    "weak_only": {
+      "boundary": 56,
+      "exact": 7,
+      "spurious": 38,
+      "missed": 40,
+      "wrong_type": 8
+    },
+    "two_stage": {
+      "exact": 36,
+      "spurious": 24,
+      "missed": 21,
+      "boundary": 45,
+      "wrong_type": 2
+    }
+  },
+  "gold_raw": {
+    "spans": 446,
+    "by_label": {
+      "ADE": 263,
+      "SEVERITY": 10,
+      "DRUG": 173
+    },
+    "mean_words_per_span": 4.03
+  },
+  "gold_clean": {
+    "spans": 337,
+    "by_label": {
+      "ADE": 211,
+      "SEVERITY": 9,
+      "DRUG": 117
+    },
+    "mean_words_per_span": 4.67
+  },
+  "split_sizes": {
+    "test": 26,
+    "val": 12,
+    "train_gold": 51
+  }
+}

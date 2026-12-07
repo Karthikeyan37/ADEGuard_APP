@@ -9,6 +9,7 @@ ADEGuard reads free-text adverse event reports and turns them into structured sa
 
 - **Model:** [karthikeyan37/adeguard-biobert-ner](https://huggingface.co/karthikeyan37/adeguard-biobert-ner) (open weights, PyTorch and ONNX)
 - **Live demo:** [huggingface.co/spaces/karthikeyan37/ADEGuard](https://huggingface.co/spaces/karthikeyan37/ADEGuard) (runs in the browser; no installation)
+- **Paper (preprint draft, not yet peer reviewed):** [paper/](paper/), LaTeX source with the analysis script and results
 - **Author:** Karthikeyan Ravichandran
 
 ## Key contributions

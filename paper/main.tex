@@ -1,0 +1,147 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+\title{Two-Stage Weak Supervision and Leak-Free Evaluation for\\Adverse Event and Vaccine Extraction from VAERS Narratives}
+\author{Karthikeyan Ravichandran\\Independent Researcher}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Free-text reports in the U.S.\ Vaccine Adverse Event Reporting System (VAERS) arrive with structured codes for symptoms and vaccines, which makes weak supervision for named entity recognition (NER) attractive: matching the codes back to the narrative yields labels for hundreds of thousands of reports at no annotation cost. We show that this shortcut can fail in a way that standard evaluation may hide. A BioBERT model trained on weak labels for 672{,}318 reports reached a strict entity F1 of only 0.070 on held-out hand-labeled reports, below a simple dictionary baseline (0.259), because coded fields and human annotators follow different labeling conventions (for example, generic vaccine types versus brand names). A second, brief fine-tuning stage on 63 hand-labeled reports raises strict F1 to 0.364 and lenient (overlap) F1 to 0.758, compared with 0.552 for weak labels alone. We describe a leak-free evaluation protocol, report bootstrap confidence intervals for a deliberately small test set, analyze error types, and release the model, code and an in-browser demo.
+\end{abstract}
+
+\section{Introduction}
+
+Pharmacovigilance teams read large volumes of adverse event narratives to find what happened, after which product, and how severe it was. VAERS, co-managed by the CDC and FDA, receives such reports from patients, clinicians and manufacturers \citep{shimabukuro2015vaers}. Each report contains a free-text description and coded fields: symptoms as MedDRA terms \citep{brown1999meddra} and vaccine types and names. Extracting adverse events (ADE) and products (DRUG) from the narrative is a standard biomedical NER task, usually solved by fine-tuning a domain-specific encoder such as BioBERT \citep{lee2020biobert} on annotated corpora \citep{karimi2015cadec,henry2020n2c2}.
+
+Annotation is expensive, so weak supervision is appealing \citep{ratner2017snorkel,lison2020weak}. In VAERS the coded fields offer an obvious labeling function: find each coded symptom and vaccine type in the narrative and tag it. This produces labels for most of the dataset immediately. The question this paper asks is practical: \emph{do models trained this way extract what a human reviewer would mark?}
+
+Our contributions are:
+\begin{enumerate}
+  \item A \textbf{leak-free evaluation protocol} for weakly supervised clinical NER: hand-labeled reports are de-duplicated and used as the only test data, any weak-labeled report with the same text is removed from training, and settings are chosen on a separate validation split.
+  \item A \textbf{diagnosis of label-convention mismatch}: a model trained on 672{,}318 weak-labeled reports scores below a dictionary baseline under strict matching, and we trace the gap to systematic differences between coded fields and human annotation.
+  \item A \textbf{two-stage training recipe} that resolves most of the gap with only 63 hand-labeled reports, with confidence intervals and an error analysis that separates boundary disagreements from true misses.
+  \item An \textbf{open release}: model weights (PyTorch and ONNX), evaluation code, raw results and a browser-based demo.
+\end{enumerate}
+
+\section{Related Work}
+
+\paragraph{ADE extraction.} Corpora such as CADEC \citep{karimi2015cadec} and the 2018 n2c2 shared task \citep{henry2020n2c2} established ADE and medication extraction from patient posts and clinical notes. Pre-trained encoders \citep{devlin2019bert}, especially biomedical ones like BioBERT \citep{lee2020biobert}, are the standard backbone.
+
+\paragraph{Weak supervision.} Snorkel \citep{ratner2017snorkel} popularized combining noisy labeling functions; \citet{lison2020weak} applied weak supervision to NER without labeled data. Our setting is the simplest kind of weak supervision (a single distant-supervision labeling function from coded fields), and our focus is on how its \emph{conventions} differ from human annotation, which aggregation of many labeling functions does not address.
+
+\paragraph{VAERS.} VAERS is a passive surveillance system whose reports are unverified and cannot establish causality \citep{shimabukuro2015vaers}. Our system is intended to help organize reports, not to assess causation.
+
+\section{Data}
+
+\paragraph{Weak-labeled reports.} We use 672{,}591 VAERS reports. Weak labels were built by matching the coded symptom fields (\texttt{SYMPTOM1}--\texttt{SYMPTOM5}) and the vaccine fields back to the narrative, tagging matches as ADE and DRUG respectively. This yields 3{,}278{,}770 ADE spans but only 107{,}728 DRUG spans; about 14\% of reports receive no span at all. After removing 8 reports whose normalized text matched a held-out report, 672{,}318 reports remain for training.
+
+\paragraph{Hand-labeled reports.} A separate set of 89 VAERS reports was labeled by hand with ADE, DRUG and SEVERITY spans. The labels contained duplicated and overlapping spans and inconsistent punctuation at span edges. Before any model was trained in this study, we fixed a mechanical clean-up rule: trim surrounding whitespace, quotes and sentence punctuation; drop spans with fewer than two letters or digits; drop exact duplicates; and where spans overlap, keep the longest. This reduced 446 spans to 337 (211 ADE, 117 DRUG, 9 SEVERITY; mean 4.7 words per span).
+
+\paragraph{Splits.} With a fixed seed, 26 hand-labeled reports form the test set, 12 the validation set and 51 the hand-labeled training set. The test set contains 62 ADE, 27 DRUG and 2 SEVERITY entities.
+
+\paragraph{The mismatch.} The two label sources disagree in convention, not just in noise. The most frequent weak DRUG spans are generic types such as \textit{zoster}, \textit{influenza} and \textit{varicella}, while annotators marked brand names and dose phrases such as \textit{Shingrix} and \textit{1st dose of shingrix}. Weak ADE spans are single coded terms (\textit{headache}), while annotators marked longer phrases (\textit{fever of 100.5}).
+
+\section{Method}
+
+\paragraph{Model.} We fine-tune \texttt{dmis-lab/biobert-base-cased-v1.1} \citep{lee2020biobert} for token classification with BIO tags using Hugging Face Transformers \citep{wolf2020transformers}. Each word takes the label of its first word-piece. Because the base checkpoint ships without a tokenizer configuration, we explicitly disable lowercasing to preserve case, which matters for product names.
+
+\paragraph{Stage 1: weak labels.} One epoch over the 672{,}318 weak-labeled reports (batch size 32, learning rate $2\times10^{-5}$, weight decay 0.01, bf16, maximum length 256 word-pieces).
+
+\paragraph{Stage 2: hand labels.} Starting from the stage-1 model, we fine-tune on the 51 hand-labeled training reports (batch size 8, learning rate $3\times10^{-5}$). The number of epochs was chosen from $\{5, 10, 20\}$ on the validation set by strict micro F1 (0.174, 0.416 and 0.532 respectively; lenient 0.656, 0.718 and 0.773). We then retrain stage 2 for 20 epochs on training and validation reports together.
+
+\paragraph{Baseline.} A dictionary tagger marks any test word sequence that exactly matches (case-insensitive, longest first) an entity from the hand-labeled training and validation reports.
+
+\paragraph{Compute.} Stage 1 took 68 minutes on a single NVIDIA GB10 GPU; stage 2 takes under a minute.
+
+\section{Evaluation Protocol}
+
+We report entity-level micro precision, recall and F1 under two criteria. \emph{Strict} requires exact type and boundaries (seqeval \citep{nakayama2018seqeval}). \emph{Lenient} counts a predicted entity as correct if it overlaps a gold entity of the same type, and a gold entity as found if any predicted entity of the same type overlaps it. Because the test set is small, we estimate 95\% confidence intervals with 2{,}000 bootstrap resamples of test reports, and compare systems with a paired bootstrap \citep{bergkirkpatrick2012significance}.
+
+\paragraph{Disclosure.} The test reports were fixed by a seeded split before the experiments reported here. An earlier weak-only model was scored on this test set, and its poor result motivated the two-stage design; a pipeline smoke test on a 3{,}000-report subset also printed test scores. No setting was changed after that smoke test, the final configuration was selected on validation data, and it was evaluated on the test set once.
+
+\section{Results}
+
+\begin{table}[t]
+\centering
+\begin{tabular}{lcc}
+\toprule
+System & Strict F1 [95\% CI] & Lenient F1 [95\% CI] \\
+\midrule
+Dictionary baseline & 0.259 [0.147, 0.383] & 0.443 [0.349, 0.538] \\
+BioBERT, weak labels only & 0.070 [0.033, 0.110] & 0.552 [0.468, 0.622] \\
+BioBERT, two-stage & \textbf{0.364} [0.245, 0.489] & \textbf{0.758} [0.706, 0.821] \\
+\bottomrule
+\end{tabular}
+\caption{Micro F1 on 26 held-out hand-labeled reports (91 entities). Intervals: 2{,}000 bootstrap resamples of reports.}
+\label{tab:main}
+\end{table}
+
+Table~\ref{tab:main} shows the main result. Weak labels alone produce a model that \emph{finds} many relevant regions (lenient F1 0.552, above the baseline's 0.443) but almost never matches the annotated boundaries (strict F1 0.070, below the baseline's 0.259). Adding stage 2 improves both criteria. In a paired bootstrap against the dictionary baseline, the two-stage model is better in 99.6\% of resamples under strict matching (mean difference +0.106) and in all resamples under lenient matching (+0.316).
+
+\begin{table}[t]
+\centering
+\begin{tabular}{lcccc}
+\toprule
+Type & Strict P / R / F1 & Lenient P / R / F1 & Test entities \\
+\midrule
+ADE & 0.292 / 0.339 / 0.313 & 0.764 / 0.742 / 0.753 & 62 \\
+DRUG & 0.429 / 0.556 / 0.484 & 0.743 / 0.852 / 0.794 & 27 \\
+\bottomrule
+\end{tabular}
+\caption{Two-stage model by entity type. SEVERITY (2 test entities) is omitted; it was never predicted correctly and has too few examples to evaluate.}
+\label{tab:types}
+\end{table}
+
+Table~\ref{tab:types} breaks the result down by type. DRUG benefits most from stage 2, which is expected: the weak-only model scored 0.000 strict F1 on DRUG, because weak labels never contained the brand names that dominate the test reports.
+
+\section{Analysis}
+
+\begin{table}[t]
+\centering
+\begin{tabular}{lrrrrr}
+\toprule
+System & Exact & Boundary & Wrong type & Spurious & Missed \\
+\midrule
+Dictionary baseline & 21 & 16 & 2 & 32 & 54 \\
+BioBERT, weak only & 7 & 56 & 8 & 38 & 40 \\
+BioBERT, two-stage & 36 & 45 & 2 & 24 & 21 \\
+\bottomrule
+\end{tabular}
+\caption{Error types. The first four columns classify predicted entities: exact match, same type with different boundaries, overlapping a gold entity of another type, or no overlap. \emph{Missed} counts gold entities overlapped by no prediction (91 gold entities in total).}
+\label{tab:errors}
+\end{table}
+
+\paragraph{Most remaining errors are boundary disagreements.} Table~\ref{tab:errors} shows that the two-stage model cuts missed entities from 40 (weak only) to 21 and spurious predictions from 38 to 24, while exact matches rise from 7 to 36. The largest remaining category is boundary disagreement (45 predictions). Many of these are judgment calls, such as whether \textit{severe headache, fever of 101} is one span or two, or whether \textit{2nd dose of} belongs to a vaccine mention. The hand labels themselves are inconsistent on such cases, and some test spans are questionable (for example, \textit{concomitant medications} and \textit{prophylaxis} labeled as DRUG), so strict scores here partly measure annotation variation.
+
+\paragraph{Why weak labels alone fail strict matching.} The weak-only model predicts 56 entities with the right type and wrong boundaries, more than any other system. It has learned the weak-label convention well (training loss fell close to zero) and applies it faithfully: single coded terms for ADE and generic vaccine types for DRUG. This is the central lesson of the study. Weak supervision from coded fields teaches \emph{a} labeling convention, and a model can fit it perfectly while disagreeing with the convention the evaluation encodes. Without hand-labeled test data, this failure would be invisible.
+
+\paragraph{Deployment.} We export the model to ONNX for in-browser inference. The full-precision export reproduces the test scores exactly; an 8-bit quantized version, four times smaller (108\,MB), scores 0.342 strict and 0.755 lenient F1, within the confidence intervals of Table~\ref{tab:main}.
+
+\section{Limitations and Responsible Use}
+
+The hand-labeled set is small: 89 reports in total and 26 for testing, so the intervals in Table~\ref{tab:main} are wide, and the reported F1 values should be read as preliminary. Zoster vaccines (Shingrix and Zostavax) are the most common products in the hand-labeled reports (42\% of DRUG spans), and none of the 89 reports mentions a COVID-19 vaccine, so performance on such reports is unmeasured and, in informal testing, lower. SEVERITY has only 9 hand-labeled examples and should be treated as experimental. Stage-2 epochs were selected at the edge of the explored grid, so more epochs might help, but we did not tune further. Each configuration was trained with a single random seed.
+
+VAERS reports are self-reported and unverified, and co-occurrence of a product and a reaction in a report does not establish causation \citep{shimabukuro2015vaers}. The system is intended to support researchers and safety reviewers in organizing reports; it does not diagnose and should not inform individual medical decisions. All data used are public and de-identified by the reporting system.
+
+\section{Conclusion}
+
+Weak labels from coded VAERS fields are plentiful but encode a labeling convention that differs from human annotation. Training on them alone can yield a model that underperforms a dictionary under strict evaluation while appearing reasonable under lenient matching. A short second stage on a few dozen hand-labeled reports resolves most of the gap. We recommend that weakly supervised clinical NER always be evaluated on held-out human labels, with leak checks, both strict and lenient metrics, and confidence intervals.
+
+\paragraph{Availability.} Model: \url{https://huggingface.co/karthikeyan37/adeguard-biobert-ner}. Demo: \url{https://huggingface.co/spaces/karthikeyan37/ADEGuard}. Code and results: \url{https://github.com/Karthikeyan37/ADEGuard_APP}.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
